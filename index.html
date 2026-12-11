@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="briefing">
+  <title>Agent-Based Housing Market &amp; Jericho Lead Simulator</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/katex.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.18.2/dist/contrib/auto-render.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Briefing style tokens */
+      --background: #faf9f5;
+      --surface-container-low: #ffffff;
+      --surface-container: #f1efe8;
+      --surface-container-high: #e6e2d6;
+
+      --on-surface: #17181a;
+      --on-surface-variant: #56585c;
+
+      --outline: #17181a;
+      --outline-variant: #dedad0;
+      --control-border: #c8c4b8;
+
+      --primary: #17181a;
+      --on-primary: #faf9f5;
+      --primary-container: #f2b705;
+      --on-primary-container: #17181a;
+      --secondary: #1f4e5f;
+      --tertiary: #785008;
+      --error: #b42318;
+      --on-error: #ffffff;
+
+      /* Badge / soft tint fills */
+      --tint-gold: #f5e6c4;
+      --tint-slate: #e4eef2;
+      --tint-pine: #e2efe9;
+      --tint-brick: #f9e6e4;
+
+      /* Data series */
+      --data-1: #1f4e5f;
+      --data-2: #d99000;
+      --data-3: #2b6e52;
+      --data-4: #b84a39;
+      --data-context: #c4bfb2;
+
+      /* Fonts */
+      --font-headline: 'Source Serif 4', serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-label: 'Geist Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 0.25rem;
+
+      /* Style effects */
+      --section-rule: 1.5px solid var(--outline);
+      --card-border: 1px solid var(--outline-variant);
+      --badge-radius: 2px;
+      --heading-tracking: -0.02em;
+      --label-tracking: 0.08em;
+
+      /* Shared semantic & focus tokens */
+      --positive: #2b6e52;
+      --warning: #785008;
+      --focus: #1f4e5f;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2.5px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Dossier Header */
+    .dossier-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: var(--section-rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .dossier-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .dossier-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      padding: 0.1875rem 0.5rem;
+      border-radius: var(--badge-radius);
+    }
+    .dossier-meta {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .sim-clock {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .title {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .standfirst {
+      font-family: var(--font-body);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      color: var(--secondary);
+      margin: var(--space-xs) 0 0 0;
+      max-width: 78ch;
+    }
+
+    /* Toolbar: Presets & Playback */
+    .toolbar-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--card-border);
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .group-caption {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: var(--space-xs);
+    }
+
+    button {
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: 0 var(--space-md);
+      border-radius: var(--rounded);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+      border: 1px solid var(--control-border);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+    }
+    button:hover {
+      background: var(--surface-container);
+    }
+    button:active {
+      transform: translateY(1px);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    button.btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+    button.btn-primary:hover {
+      background: var(--secondary);
+      border-color: var(--secondary);
+    }
+    button.btn-accent {
+      background: var(--secondary);
+      color: var(--on-primary);
+      border-color: var(--secondary);
+    }
+    button.btn-accent:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    button.btn-preset {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+    button.btn-preset.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--outline);
+    }
+    button.btn-sm {
+      min-height: 36px;
+      padding: 0 var(--space-sm);
+      font-size: 0.8125rem;
+    }
+
+    .status-banner {
+      display: none;
+      margin-top: var(--space-sm);
+      padding: var(--space-sm) var(--space-md);
+      background: var(--tint-slate);
+      border-left: 3px solid var(--secondary);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface);
+      border-radius: var(--rounded);
+    }
+    .status-banner.visible { display: block; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .figure-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md) var(--space-lg);
+    }
+    .kpi-card {
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-xs);
+    }
+    .kpi-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      flex-wrap: wrap;
+    }
+    .kpi-value {
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.25rem + 0.7vw, 1.95rem);
+      font-weight: 600;
+      font-variant-numeric: lining-nums tabular-nums;
+      line-height: 1.1;
+      color: var(--on-surface);
+    }
+    .kpi-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .tag {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 0.125rem 0.4375rem;
+      border-radius: var(--rounded);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tag-gold { background: var(--tint-gold); color: var(--tertiary); }
+    .tag-slate { background: var(--tint-slate); color: var(--secondary); }
+    .tag-pine { background: var(--tint-pine); color: var(--positive); }
+    .tag-brick { background: var(--tint-brick); color: var(--error); }
+
+    /* Main Asymmetric Workspace */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Controls Sidebar */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .control-group {
+      padding-top: var(--space-md);
+      border-top: var(--card-border);
+    }
+    .control-group:first-of-type {
+      padding-top: 0;
+      border-top: none;
+    }
+    .group-heading {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .index-num {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: var(--label-size);
+      color: var(--secondary);
+      background: var(--surface-container);
+      padding: 0.125rem 0.375rem;
+      border-radius: var(--badge-radius);
+    }
+    .group-title {
+      font-family: var(--font-headline);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .slider-row {
+      margin-bottom: var(--space-md);
+    }
+    .slider-row:last-child {
+      margin-bottom: 0;
+    }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-xs);
+    }
+    .slider-header label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .slider-val {
+      font-family: var(--font-label);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      accent-color: var(--secondary);
+      cursor: pointer;
+      margin: var(--space-xs) 0;
+    }
+    .slider-hint {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      color: var(--on-surface-variant);
+      line-height: 1.35;
+    }
+
+    .dual-readout-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-sm) var(--space-md);
+      margin-top: var(--space-sm);
+      border-radius: 0 0 var(--rounded) var(--rounded);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-sm);
+    }
+    .dual-readout-item .label {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+    }
+    .dual-readout-item .val {
+      font-family: var(--font-label);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .dual-readout-item .sub {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--secondary);
+    }
+
+    /* Charts Column */
+    .charts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .chart-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-sm);
+    }
+    .chart-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .chart-title-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .chart-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.15;
+    }
+    .chart-sub {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .chart-canvas-wrap {
+      position: relative;
+      min-height: 270px;
+      width: 100%;
+    }
+    .chart-footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-top: var(--space-sm);
+      padding-top: var(--space-sm);
+      border-top: var(--card-border);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+    }
+    .corr-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      align-items: center;
+    }
+    .corr-chip {
+      background: var(--surface-container);
+      padding: 0.1875rem 0.5rem;
+      border-radius: var(--rounded);
+      font-variant-numeric: tabular-nums;
+    }
+    .corr-chip.peak {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 600;
+    }
+
+    /* Section Dividers */
+    .section-header {
+      margin-top: var(--space-md);
+    }
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 600;
+      letter-spacing: var(--heading-tracking);
+      margin: 0;
+    }
+    .section-deck {
+      color: var(--secondary);
+      font-weight: 600;
+      margin: var(--space-xs) 0 0 0;
+    }
+
+    /* Micro-Agent Dashboard */
+    .agent-dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .agent-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .constraint-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+    }
+    .table-scroll {
+      overflow-x: auto;
+      width: 100%;
+    }
+    table.agent-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    table.agent-table th {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--on-surface-variant);
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--section-rule);
+      white-space: nowrap;
+    }
+    table.agent-table th.num,
+    table.agent-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+    table.agent-table td {
+      padding: var(--space-sm);
+      border-bottom: var(--card-border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    table.agent-table tbody tr {
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.agent-table tbody tr:hover {
+      background: var(--surface-container);
+    }
+    table.agent-table tbody tr.selected {
+      background: var(--tint-slate);
+    }
+
+    /* Inspector Panel */
+    .aside-box {
+      background: var(--surface-container);
+      border-top: var(--section-rule);
+      padding: var(--space-md);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+    }
+    .inspector-title {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 600;
+      margin: 0 0 var(--space-xs) 0;
+    }
+    .math-step {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      margin-top: var(--space-sm);
+    }
+    .math-step-label {
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      color: var(--on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .math-step-val {
+      font-family: var(--font-label);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--on-surface);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .math-step-detail {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      color: var(--secondary);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    /* Scientific Explainer Grid */
+    .explainer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+      gap: var(--space-lg);
+    }
+    .explainer-card {
+      background: var(--surface-container-low);
+      border: var(--card-border);
+      border-top: var(--section-rule);
+      border-radius: 0 0 var(--rounded-lg) var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .explainer-card h3 {
+      font-family: var(--font-headline);
+      font-size: 1.1875rem;
+      font-weight: 600;
+      margin: 0;
+      line-height: 1.2;
+    }
+    .explainer-card p {
+      margin: 0;
+      max-width: 65ch;
+      color: var(--on-surface);
+    }
+    .formula-box {
+      background: var(--surface-container);
+      border-radius: var(--rounded);
+      padding: var(--space-sm) var(--space-md);
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+
+    .sources-footer {
+      border-top: var(--section-rule);
+      padding-top: var(--space-md);
+      margin-top: var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--on-surface-variant);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .agent-dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .figure-card {
+        padding: var(--space-md);
+      }
+      .dual-readout-box {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <!-- HEADER -->
+    <header class="figure-card">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Simulator</span>
+          <span class="dossier-meta">Housing ABM · Real Interest Rate &amp; Jericho Transmission</span>
+        </div>
+        <div class="sim-clock" id="sim-clock">Month 24 · Year 2</div>
+      </div>
+
+      <h1 class="title">Agent-Based Housing Market &amp; Jericho Lead Simulator</h1>
+      <p class="standfirst">
+        Separating nominal mortgage cash-flow capacity (DSR limits) from real interest rate asset valuation (User Cost DCF) to trace how elastic credit demand drives mortgage volume 2–6 months ahead of house prices.
+      </p>
+
+      <div class="toolbar-wrap">
+        <div class="btn-group" role="group" aria-label="Economic Scenarios">
+          <span class="group-caption">Scenarios</span>
+          <button type="button" class="btn-preset active" id="preset-baseline" onclick="applyPreset('baseline')">Baseline</button>
+          <button type="button" class="btn-preset" id="preset-boom" onclick="applyPreset('boom')">Neg. Real Rate Boom</button>
+          <button type="button" class="btn-preset" id="preset-crunch" onclick="applyPreset('crunch')">Rate Hike Crunch</button>
+          <button type="button" class="btn-preset" id="preset-deflation" onclick="applyPreset('deflation')">Deflation Slump</button>
+          <button type="button" class="btn-preset" id="preset-upzone" onclick="applyPreset('upzone')">Elastic Upzoning</button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="Simulation Controls">
+          <button type="button" class="btn-primary" id="btn-play" onclick="togglePlay()">
+            <i data-lucide="play" aria-hidden="true"></i>
+            <span id="play-label">Play</span>
+          </button>
+          <button type="button" onclick="stepSimulation(1)">+1 Month</button>
+          <button type="button" class="btn-accent" onclick="runBurst(12)">+12 Months</button>
+          <button type="button" onclick="triggerSupplyShock()" title="Inject +10% Exogenous Public Housing Stock">+10% Public Supply</button>
+          <button type="button" onclick="exportCsv()">Export CSV</button>
+          <button type="button" id="btn-reset" onclick="handleReset(this)">Reset</button>
+        </div>
+      </div>
+
+      <div class="status-banner" id="status-banner" role="status" aria-live="polite"></div>
+    </header>
+
+    <!-- KPI SUMMARY STRIP -->
+    <section class="kpi-grid" aria-label="Key Market Indicators">
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">Nominal Rate / Real Rate</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-rates">5.00% / 2.50%</span>
+          <span class="tag tag-slate" id="kpi-regime-tag">Neutral Real</span>
+        </div>
+        <div class="kpi-sub" id="kpi-user-cost">FHB User Cost: 4.40% · DCF Mult: 22.7×</div>
+      </div>
+
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">Mortgage Demand (M_demand)</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-mortgage">$31.2M</span>
+          <span class="tag tag-gold" id="kpi-mortgage-yoy">+0.0% YoY</span>
+        </div>
+        <div class="kpi-sub" id="kpi-mortgage-sub">Immediate elastic credit signal (t)</div>
+      </div>
+
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">Housing Price Index (P_t)</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-price">$650.0k</span>
+          <span class="tag tag-slate" id="kpi-price-yoy">+0.0% YoY</span>
+        </div>
+        <div class="kpi-sub" id="kpi-price-sub">Index: 100.0 · Spot: $650.0k (4m lag)</div>
+      </div>
+
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">Affordability &amp; Cap Rate</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-pir">6.50×</span>
+          <span class="tag tag-pine" id="kpi-caprate">4.40% Yield</span>
+        </div>
+        <div class="kpi-sub" id="kpi-rent">Annual Rent R_t: $28,600</div>
+      </div>
+
+      <div class="figure-card kpi-card">
+        <div class="kpi-label">Housing Stock &amp; Vacancy</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-vacancy">2.00%</span>
+          <span class="tag tag-slate" id="kpi-tobinq">Tobin Q: 1.08</span>
+        </div>
+        <div class="kpi-sub" id="kpi-stock">Stock: 1,020 · Households: 1,000</div>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE: LEFT PARAMETERS + RIGHT CHARTS -->
+    <section class="workspace-grid" aria-label="Simulator Controls and Charts">
+      <!-- LEFT: PARAMETER CONSOLE -->
+      <aside class="figure-card controls-panel" aria-label="Simulation Parameters">
+        <div class="control-group">
+          <div class="group-heading">
+            <span class="index-num">01</span>
+            <h2 class="group-title">Interest &amp; Inflation Rates</h2>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-i">Nominal Base Rate (i)</label>
+              <span class="slider-val" id="val-i">3.00%</span>
+            </div>
+            <input type="range" id="param-i" min="0" max="8" step="0.25" value="3.0" oninput="onParamChange('i', this.value)">
+            <div class="slider-hint">Central bank policy rate driving both mortgage cash flow and real rate.</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-pi">Expected Inflation (&pi;)</label>
+              <span class="slider-val" id="val-pi">2.00%</span>
+            </div>
+            <input type="range" id="param-pi" min="-2" max="8" step="0.25" value="2.0" oninput="onParamChange('pi', this.value)">
+            <div class="slider-hint">Negative &pi; (deflation) raises real rate even when nominal rate is low.</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-rp">Risk Premium (RP)</label>
+              <span class="slider-val" id="val-rp">1.50%</span>
+            </div>
+            <input type="range" id="param-rp" min="0" max="4" step="0.25" value="1.5" oninput="onParamChange('rp', this.value)">
+            <div class="slider-hint">Regional macro &amp; housing risk premium added to r_real.</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-spread">Bank Lending Spread</label>
+              <span class="slider-val" id="val-spread">2.00%</span>
+            </div>
+            <input type="range" id="param-spread" min="1" max="4" step="0.25" value="2.0" oninput="onParamChange('spread', this.value)">
+            <div class="slider-hint">Commercial bank margin over policy rate i for mortgage pricing.</div>
+          </div>
+
+          <div class="dual-readout-box">
+            <div class="dual-readout-item">
+              <div class="label">i_nominal (Cash Flow)</div>
+              <div class="val" id="readout-inom">5.00%</div>
+              <div class="sub">Governs DSR limit L_i</div>
+            </div>
+            <div class="dual-readout-item">
+              <div class="label">r_real (Valuation)</div>
+              <div class="val" id="readout-rreal">2.50%</div>
+              <div class="sub">Governs User Cost V_i</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-heading">
+            <span class="index-num">02</span>
+            <h2 class="group-title">Households &amp; Expectations</h2>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-income">Median Household Income (Y₀)</label>
+              <span class="slider-val" id="val-income">$100,000</span>
+            </div>
+            <input type="range" id="param-income" min="70000" max="150000" step="5000" value="100000" oninput="onParamChange('income', this.value)">
+            <div class="slider-hint">Log-normal median (&sigma; = 0.45); scales 35% DSR borrowing ceiling.</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-alpha">Chartist FOMO Weight (&alpha;)</label>
+              <span class="slider-val" id="val-alpha">0.45</span>
+            </div>
+            <input type="range" id="param-alpha" min="0" max="0.85" step="0.05" value="0.45" oninput="onParamChange('alpha', this.value)">
+            <div class="slider-hint">Blend of 12-mo price trend extrapolation vs. fundamental growth.</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-tax">Investor Tax Policy (&tau;_tax)</label>
+              <span class="slider-val" id="val-tax">0.50%</span>
+            </div>
+            <input type="range" id="param-tax" min="0" max="3" step="0.25" value="0.5" oninput="onParamChange('tax', this.value)">
+            <div class="slider-hint">Land tax / interest deductibility loss applied to investor DCF.</div>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="group-heading">
+            <span class="index-num">03</span>
+            <h2 class="group-title">Supply Lag &amp; Jericho Pipeline</h2>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-buildlag">Construction Lag (&tau;)</label>
+              <span class="slider-val" id="val-buildlag">18 mos</span>
+            </div>
+            <input type="range" id="param-buildlag" min="6" max="36" step="3" value="18" oninput="onParamChange('buildLag', this.value)">
+            <div class="slider-hint">Consenting &amp; building delay before Tobin Q starts enter stock S_t.</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-zoning">Zoning Elasticity (&eta;)</label>
+              <span class="slider-val" id="val-zoning">0.08</span>
+            </div>
+            <input type="range" id="param-zoning" min="0.02" max="0.24" step="0.02" value="0.08" oninput="onParamChange('zoning', this.value)">
+            <div class="slider-hint">Tight zoning (0.02) vs. elastic upzoning (0.18+) response to Q &gt; 1.15.</div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <label for="param-jericho">Conveyance &amp; Index Lag (k)</label>
+              <span class="slider-val" id="val-jericho">4 mos</span>
+            </div>
+            <input type="range" id="param-jericho" min="2" max="6" step="1" value="4" oninput="onParamChange('jerichoLag', this.value)">
+            <div class="slider-hint">Settlement &amp; registry lag (HK ~2m; AU/NZ ~6m) from M_demand to P_t.</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT: INTERACTIVE CHARTS -->
+      <div class="charts-stack">
+        <!-- CHART 1 -->
+        <article class="figure-card">
+          <div class="chart-card-head">
+            <div class="chart-title-wrap">
+              <div class="chart-title-row">
+                <span class="index-num">01</span>
+                <h2 class="chart-title">Real Interest Rate vs. Nominal Mortgage Rate &amp; User Cost</h2>
+              </div>
+              <div class="chart-sub">Annualized rates (%) · r_real = i &minus; &pi; + RP governs valuation; i_nominal = i + spread governs DSR</div>
+            </div>
+            <span class="tag tag-slate" id="chart1-badge">Live Rates</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-rates"></canvas>
+          </div>
+          <div class="chart-footer-bar">
+            <span>Note: Falling r_real compresses FHB User Cost (r_real + maint &minus; g_e), expanding fundamental valuation V_i non-linearly.</span>
+            <span>Units: % p.a.</span>
+          </div>
+        </article>
+
+        <!-- CHART 2 -->
+        <article class="figure-card">
+          <div class="chart-card-head">
+            <div class="chart-title-wrap">
+              <div class="chart-title-row">
+                <span class="index-num">02</span>
+                <h2 class="chart-title">Jericho Lead-Lag: Mortgage Demand (M_demand) vs. Price Index (P_t)</h2>
+              </div>
+              <div class="chart-sub" id="chart2-subtitle">YoY % change · Elastic mortgage demand responds at t=0; settled price index follows k months later</div>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn-sm btn-preset active" id="mode-yoy" onclick="setChart2Mode('yoy')">YoY % Growth</button>
+              <button type="button" class="btn-sm btn-preset" id="mode-index" onclick="setChart2Mode('index')">Index (M0=100)</button>
+            </div>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-jericho"></canvas>
+          </div>
+          <div class="chart-footer-bar">
+            <div class="corr-strip" id="corr-strip">
+              <span>Lead-Lag Correlation r(M_{t-k}, &Delta;P_t):</span>
+              <span class="corr-chip">k=0: —</span>
+              <span class="corr-chip">k=2: —</span>
+              <span class="corr-chip">k=4: —</span>
+              <span class="corr-chip">k=6: —</span>
+            </div>
+            <span id="jericho-status">Active Lag: 4 mos</span>
+          </div>
+        </article>
+
+        <!-- CHART 3 -->
+        <article class="figure-card">
+          <div class="chart-card-head">
+            <div class="chart-title-wrap">
+              <div class="chart-title-row">
+                <span class="index-num">03</span>
+                <h2 class="chart-title">Price-to-Income Ratio, Gross Cap Rate &amp; Vacancy Dynamics</h2>
+              </div>
+              <div class="chart-sub">P_t / Y_t multiple (left axis) vs. Gross Rental Yield R_t / P_t &amp; Vacancy v_t (right axis, %)</div>
+            </div>
+            <span class="tag tag-pine" id="chart3-badge">Supply Lag: 18m</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="chart-affordability"></canvas>
+          </div>
+          <div class="chart-footer-bar">
+            <span>Short run: higher P_t raises Tobin Q &gt; 1.15. Medium run (&tau;+): delivered stock lifts v_t, cooling rents &amp; valuations.</span>
+            <span>Natural Vacancy v* = 3.0%</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- MICRO-AGENT DASHBOARD -->
+    <section class="section-header" aria-label="Micro-Agent Double Auction">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Micro-Agents</span>
+          <span class="dossier-meta">Double-Auction Clearing · Heterogeneous Buyer Constraints</span>
+        </div>
+        <span class="dossier-meta" id="auction-clearing-meta">Active Cohort: 16 Representative Buyers vs. 8 Listings</span>
+      </div>
+      <h2 class="section-title">Micro-Agent Bidding &amp; Binding Constraint Inspector</h2>
+      <p class="section-deck">
+        Each agent computes borrowing capacity L_i from i_nominal and asset valuation V_i from r_real, then submits B_i = min(B_i^max, V_i) into the double auction.
+      </p>
+    </section>
+
+    <section class="figure-card">
+      <div class="agent-controls-bar">
+        <div class="btn-group" role="group" aria-label="Filter Agents">
+          <button type="button" class="btn-preset active" id="filter-all" onclick="setAgentFilter('all')">All Buyers (16)</button>
+          <button type="button" class="btn-preset" id="filter-fhb" onclick="setAgentFilter('FHB')">First-Time Buyers (10)</button>
+          <button type="button" class="btn-preset" id="filter-inv" onclick="setAgentFilter('INV')">Investors (6)</button>
+        </div>
+        <div class="constraint-summary" id="constraint-summary"></div>
+      </div>
+
+      <div class="agent-dashboard-grid">
+        <div class="table-scroll">
+          <table class="agent-table">
+            <thead>
+              <tr>
+                <th>Agent</th>
+                <th>Cohort</th>
+                <th class="num">Income Y_i</th>
+                <th class="num">Deposit W_i</th>
+                <th class="num">Loan Cap L_i</th>
+                <th class="num">Valuation V_i</th>
+                <th class="num">Bid B_i</th>
+                <th>Binding Constraint</th>
+                <th>Auction</th>
+              </tr>
+            </thead>
+            <tbody id="agent-tbody"></tbody>
+          </table>
+        </div>
+
+        <aside class="aside-box" aria-label="Selected Agent Computation">
+          <div class="kpi-label">Selected Agent Equation Trace</div>
+          <h3 class="inspector-title" id="insp-title">Agent FHB-01 (First-Time Buyer)</h3>
+          <div class="kpi-sub" id="insp-subtitle">Click any buyer row to inspect their live DSR vs. User Cost calculation.</div>
+
+          <div class="math-step">
+            <div class="math-step-label">1. Nominal Cash-Flow Borrowing Limit (L_i)</div>
+            <div class="math-step-val" id="insp-li">$543,286</div>
+            <div class="math-step-detail" id="insp-li-detail"></div>
+          </div>
+
+          <div class="math-step">
+            <div class="math-step-label">2. Credit-Constrained Ceiling (B_i^max)</div>
+            <div class="math-step-val" id="insp-bmax">$683,286</div>
+            <div class="math-step-detail" id="insp-bmax-detail"></div>
+          </div>
+
+          <div class="math-step">
+            <div class="math-step-label">3. Real-Rate Asset Valuation (V_i)</div>
+            <div class="math-step-val" id="insp-vi">$650,000</div>
+            <div class="math-step-detail" id="insp-vi-detail"></div>
+          </div>
+
+          <div class="math-step">
+            <div class="math-step-label">4. Submitted Bid &amp; Elastic Mortgage Demand (M_i)</div>
+            <div class="math-step-val" id="insp-bid">$650,000 · Loan Req: $510,000</div>
+            <div class="math-step-detail" id="insp-bid-detail"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- EDUCATIONAL EXPLAINER PANEL -->
+    <section class="section-header" aria-label="Scientific Mechanism Breakdown">
+      <div class="dossier-bar">
+        <div class="dossier-left">
+          <span class="dossier-pill">Theory</span>
+          <span class="dossier-meta">Microeconomic Deduction · Real Interest Rate &rarr; Jericho Model</span>
+        </div>
+      </div>
+      <h2 class="section-title">Why Credit Demand — Not Bank Supply Caps — Drives the Jericho Lead Mechanism</h2>
+      <p class="section-deck">
+        Reconciling standard banking cash-flow constraints with User Cost valuation theory explains why new mortgage originations anticipate official house price indices across Hong Kong, New Zealand, and Australia.
+      </p>
+    </section>
+
+    <section class="explainer-grid">
+      <article class="explainer-card">
+        <span class="index-num">01 · DUAL-RATE SEPARATION</span>
+        <h3>Nominal Rate Governs Cash Flow; Real Rate Governs Valuation</h3>
+        <p>
+          A common modeling error feeds the real interest rate into the bank annuity formula. In reality, commercial banks underwrite Debt-Service Ratios using the <strong>nominal mortgage rate</strong> ($i_{\text{nominal}} = i + \text{spread}$), because monthly cash repayments are fixed in nominal currency.
+        </p>
+        <div class="formula-box">
+          $$L_i = \frac{\theta (Y_i / 12)}{i_m}\left[1 - (1 + i_m)^{-360}\right], \quad i_m = \frac{i + \text{spread}}{12}$$
+        </div>
+        <p>
+          Conversely, buyers price housing as a real asset using the <strong>real interest rate</strong> ($r_{\text{real}} = i - \pi + \text{RP}$). When inflation rises faster than policy rates (2020–21) or deflation raises real borrowing costs despite rate cuts (China 2023–25), $r_{\text{real}}$ shifts User Cost and DCF valuation $V_i$ even if $i_{\text{nominal}}$ appears moderate.
+        </p>
+        <div class="formula-box">
+          $$V_i^{\text{FHB}} = \frac{R_t}{r_{\text{real}} + m_{\text{maint}} - g_t^e}, \quad B_i = \min\left(\frac{W_i}{\delta},\; W_i + L_i,\; V_i\right)$$
+        </div>
+      </article>
+
+      <article class="explainer-card">
+        <span class="index-num">02 · ELASTIC CREDIT DEMAND</span>
+        <h3>Demand-Side Transmission into Immediate Mortgage Originations</h3>
+        <p>
+          Commercial banks do not ration a fixed pool of prior deposits; bank credit supply is <strong>endogenous and elastic</strong> to qualified borrower demand. Whenever a drop in $r_{\text{real}}$ compresses User Cost, household willingness-to-pay $V_i$ surges above prevailing asking prices.
+        </p>
+        <div class="formula-box">
+          $$M_{\text{demand}, t} = \sum_{i \in \text{Active}} \max\left(0,\; \min(B_i, L_i + W_i) - W_i\right)$$
+        </div>
+        <p>
+          Provided $i_{\text{nominal}}$ and DSR limits permit, qualified buyers immediately seek mortgage pre-approvals and drawdowns. Thus, the shock registers instantaneously in central bank new-mortgage flow statistics ($M_{\text{demand}}$), confirming why credit expansion acts as the proximate transmission channel of monetary shocks.
+        </p>
+      </article>
+
+      <article class="explainer-card">
+        <span class="index-num">03 · JERICHO LEAD-LAG</span>
+        <h3>Conveyance &amp; Index Compilation Create the 2–6 Month Lag</h3>
+        <p>
+          While mortgage demand ($M_{\text{demand}, t}$) reacts in month $t$ as buyers bid in the double auction, actual property transactions require provisional contracting, legal conveyancing, deed registration, and statistical compilation (e.g., hedonic or repeat-sales regressions).
+        </p>
+        <div class="formula-box">
+          $$P_{j,t}^{\text{spot}} = \frac{A_j(t) + \max(B_i)}{2} \;\xrightarrow{\text{Lag } k \in [2,6]\text{ mos}}\; P_t^{\text{Index}}$$
+        </div>
+        <p>
+          This institutional pipeline introduces a robust <strong>2-month lead in Hong Kong</strong> (HKMA new mortgage approvals leading RVD/CCL indices) and a <strong>6-month lead in New Zealand &amp; Australia</strong> (RBNZ C31 lending leading REINZ prices), allowing Jericho's mortgage-change model to forecast both price surges and downturns ahead of official indices.
+        </p>
+      </article>
+    </section>
+
+    <footer class="sources-footer">
+      <span>Sources: Agent-Based Housing Market Specification; Yiu (2019–2025) on Real Interest Rates &amp; Price Dispersion; Jericho (2021, 2022) Mortgage-Lead Model; Ryan-Collins (2018, 2019); Mian &amp; Sufi (2009, 2011); BIS Bulletin No. 50 (2022).</span>
+      <span>Model Tick: 1 Month · Baseline N_H = 1,000, S₀ = 1,020, P₀ = $650,000, R₀ = $28,600</span>
+    </footer>
+  </main>
+
+  <api-shim></api-shim>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, TOKENS & HETEROGENEOUS AGENT COHORT
+       ========================================================================= */
+    const CSS_VARS = getComputedStyle(document.documentElement);
+    function cssToken(name) {
+      return CSS_VARS.getPropertyValue(name).trim();
+    }
+
+    const COLORS = {
+      data1: cssToken('--data-1'),
+      data2: cssToken('--data-2'),
+      data3: cssToken('--data-3'),
+      data4: cssToken('--data-4'),
+      context: cssToken('--data-context'),
+      ink: cssToken('--on-surface'),
+      muted: cssToken('--on-surface-variant'),
+      grid: cssToken('--outline-variant'),
+      bg: cssToken('--background')
+    };
+
+    const BASE_PARAMS = {
+      i: 3.0,          // Nominal policy rate (%)
+      pi: 2.0,         // Expected inflation (%)
+      rp: 1.5,         // Risk premium (%)
+      spread: 2.0,     // Bank lending spread (%)
+      income: 100000,  // Median annual household income ($)
+      alpha: 0.45,     // Chartist FOMO weight
+      tax: 0.5,        // Investor tax policy (%)
+      buildLag: 18,    // Construction lag (months)
+      zoning: 0.08,    // Zoning elasticity
+      jerichoLag: 4    // Conveyance & index lag (2-6 months)
+    };
+
+    const PRESETS = {
+      baseline: {
+        name: `Baseline Calibration`,
+        note: `Calibrated equilibrium: 5.0% nominal mortgage rate, 2.5% real rate, 6.5x Price-to-Income.`,
+        params: { ...BASE_PARAMS }
+      },
+      boom: {
+        name: `Negative Real Rate Boom`,
+        note: `Inflation surges to 4.5% while policy rate is cut to 1.0%: r_real drops to -2.0%, collapsing User Cost and sparking an immediate M_demand surge.`,
+        params: { i: 1.0, pi: 4.5, rp: 1.5, spread: 1.75, income: 100000, alpha: 0.65, tax: 0.25, buildLag: 18, zoning: 0.06, jerichoLag: 4 }
+      },
+      crunch: {
+        name: `Rate Hike Crunch`,
+        note: `Policy rate hikes to 5.5% (7.75% mortgage) push r_real to +4.5%, choking DSR borrowing limits L_i and slashing M_demand ahead of P_t decline.`,
+        params: { i: 5.5, pi: 2.5, rp: 1.5, spread: 2.25, income: 100000, alpha: 0.50, tax: 1.0, buildLag: 18, zoning: 0.08, jerichoLag: 4 }
+      },
+      deflation: {
+        name: `Debt-Deflation Slump`,
+        note: `Despite low 2.0% nominal rates, deflation (-1.5% inflation) and elevated RP (2.5%) keep r_real at +6.0%. Real-rate User Cost V_i falls below DSR limits, freezing M_demand.`,
+        params: { i: 2.0, pi: -1.5, rp: 2.5, spread: 2.0, income: 100000, alpha: 0.40, tax: 0.5, buildLag: 24, zoning: 0.04, jerichoLag: 3 }
+      },
+      upzone: {
+        name: `Elastic Upzoning Reform`,
+        note: `Low rates (1.5%) paired with elastic zoning (0.20) and 9-month build lag: completions surge after month 9, lifting vacancy and cooling rents & prices.`,
+        params: { i: 1.5, pi: 3.0, rp: 1.5, spread: 2.0, income: 100000, alpha: 0.45, tax: 0.5, buildLag: 9, zoning: 0.20, jerichoLag: 4 }
+      }
+    };
+
+    // Deterministic 16-agent heterogeneous buyer cohort (10 FHB, 6 Investors)
+    const AGENT_TEMPLATES = [
+      { id: `FHB-01`, type: `FHB`, incomeMult: 1.00, depositBase: 140000, pref: 1.00 },
+      { id: `FHB-02`, type: `FHB`, incomeMult: 0.78, depositBase: 105000, pref: 0.98 },
+      { id: `FHB-03`, type: `FHB`, incomeMult: 0.92, depositBase: 122000, pref: 1.02 },
+      { id: `FHB-04`, type: `FHB`, incomeMult: 1.15, depositBase: 165000, pref: 1.03 },
+      { id: `FHB-05`, type: `FHB`, incomeMult: 1.32, depositBase: 195000, pref: 1.01 },
+      { id: `FHB-06`, type: `FHB`, incomeMult: 0.85, depositBase: 112000, pref: 0.96 },
+      { id: `FHB-07`, type: `FHB`, incomeMult: 1.48, depositBase: 225000, pref: 1.05 },
+      { id: `FHB-08`, type: `FHB`, incomeMult: 1.08, depositBase: 150000, pref: 0.99 },
+      { id: `FHB-09`, type: `FHB`, incomeMult: 0.72, depositBase: 95000,  pref: 0.95 },
+      { id: `FHB-10`, type: `FHB`, incomeMult: 1.24, depositBase: 178000, pref: 1.04 },
+      { id: `INV-01`, type: `INV`, incomeMult: 1.55, depositBase: 270000, pref: 1.01 },
+      { id: `INV-02`, type: `INV`, incomeMult: 1.80, depositBase: 325000, pref: 1.04 },
+      { id: `INV-03`, type: `INV`, incomeMult: 1.25, depositBase: 215000, pref: 0.98 },
+      { id: `INV-04`, type: `INV`, incomeMult: 1.42, depositBase: 245000, pref: 1.00 },
+      { id: `INV-05`, type: `INV`, incomeMult: 1.95, depositBase: 360000, pref: 1.05 },
+      { id: `INV-06`, type: `INV`, incomeMult: 1.18, depositBase: 205000, pref: 0.97 }
+    ];
+
+    /* =========================================================================
+       2. SIMULATION STATE
+       ========================================================================= */
+    let params = { ...BASE_PARAMS };
+    let activePreset = `baseline`;
+    let agentFilter = `all`;
+    let selectedAgentId = `FHB-01`;
+    let chart2Mode = `yoy`;
+    let isPlaying = false;
+    let playTimer = null;
+
+    let sim = {};
+    let chartRates = null;
+    let chartJericho = null;
+    let chartAffordability = null;
+
+    /* =========================================================================
+       3. CORE MICROECONOMIC & ABM ENGINE
+       ========================================================================= */
+    function computeAgentDecision(tpl, p, market) {
+      const theta = 0.35;
+      const delta = tpl.type === `FHB` ? 0.20 : 0.30;
+      const maint = 0.025; // 2.5% maintenance, property tax & depreciation
+      const gamma = 0.85;  // investor capital gain capitalization share
+      const nMonths = 360;
+
+      const Y_i = p.income * tpl.incomeMult;
+      const W_i = tpl.depositBase;
+
+      // 1. Nominal Mortgage Interest Rate -> Cash-Flow Borrowing Capacity (L_i)
+      const iNominal = (p.i + p.spread) / 100;
+      const i_m = iNominal / 12;
+      const maxMonthlyPay = theta * (Y_i / 12);
+      let L_i = 0;
+      if (i_m <= 0.00005) {
+        L_i = maxMonthlyPay * nMonths;
+      } else {
+        L_i = (maxMonthlyPay / i_m) * (1 - Math.pow(1 + i_m, -nMonths));
+      }
+
+      // Credit-constrained ceiling
+      const lvrCap = W_i / delta;
+      const dsrCap = W_i + L_i;
+      const B_max = Math.min(lvrCap, dsrCap);
+
+      // 2. Real Interest Rate -> Asset Valuation (V_i via User Cost DCF)
+      const rReal = (p.i - p.pi + p.rp) / 100;
+      const g_e = market.g_e;
+      const taxRate = p.tax / 100;
+      const spreadRate = p.spread / 100;
+
+      let V_i = 0;
+      let userCost = 0;
+      if (tpl.type === `FHB`) {
+        const rawUC = rReal + maint - g_e;
+        userCost = Math.max(0.018, rawUC);
+        V_i = (market.R_t / userCost) * tpl.pref;
+      } else {
+        const denom = Math.max(0.022, rReal + spreadRate + taxRate);
+        userCost = denom;
+        const numer = market.R_t * (1 - taxRate) + gamma * market.P_prev * g_e;
+        V_i = Math.max(0, (numer / denom) * tpl.pref);
+      }
+
+      // 3. Submitted Bid B_i = min(B_max, V_i)
+      const B_i = Math.min(B_max, V_i);
+
+      // Determine binding constraint
+      let binding = `Valuation (V_i)`;
+      let bindingKey = `valuation`;
+      if (V_i > B_max) {
+        if (lvrCap < dsrCap) {
+          binding = `Deposit LVR (W_i/δ)`;
+          bindingKey = `lvr`;
+        } else {
+          binding = `DSR Limit (L_i)`;
+          bindingKey = `dsr`;
+        }
+      }
+
+      // Elastic mortgage loan demanded if bid clears
+      const M_i = Math.max(0, Math.min(L_i, B_i - W_i));
+
+      return {
+        id: tpl.id,
+        type: tpl.type,
+        Y_i,
+        W_i,
+        L_i,
+        lvrCap,
+        dsrCap,
+        B_max,
+        V_i,
+        userCost,
+        B_i,
+        M_i,
+        binding,
+        bindingKey,
+        iNominal,
+        rReal,
+        cleared: false,
+        clearPrice: null,
+        targetAsk: null
+      };
+    }
+
+    function runDoubleAuction(agents, P_prev) {
+      // 8 listed homes with realistic ask dispersion around P_prev
+      const askOffsets = [-0.055, -0.035, -0.018, -0.004, 0.008, 0.022, 0.038, 0.060];
+      const listings = askOffsets.map((eps, idx) => ({
+        id: `LST-${idx + 1}`,
+        ask: P_prev * (1 + eps),
+        sold: false,
+        clearPrice: null
+      }));
+
+      // Sort buyers highest bid first; match against lowest available ask <= bid
+      const sortedBuyers = [...agents].sort((a, b) => b.B_i - a.B_i);
+      const clearedPrices = [];
+
+      for (const buyer of sortedBuyers) {
+        let matched = null;
+        // Pick the highest ask that buyer can still meet, or lowest ask first
+        for (const lst of listings) {
+          if (!lst.sold && buyer.B_i >= lst.ask) {
+            matched = lst;
+            break;
+          }
+        }
+        if (matched) {
+          matched.sold = true;
+          const cp = (matched.ask + buyer.B_i) / 2;
+          matched.clearPrice = cp;
+          buyer.cleared = true;
+          buyer.clearPrice = cp;
+          buyer.targetAsk = matched.ask;
+          clearedPrices.push(cp);
+        } else {
+          // Reference closest unsold listing
+          const avail = listings.find(l => !l.sold) || listings[0];
+          buyer.cleared = false;
+          buyer.targetAsk = avail.ask;
+        }
+      }
+
+      let spotPrice = P_prev;
+      if (clearedPrices.length > 0) {
+        const sorted = [...clearedPrices].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        const rawMedian = sorted.length % 2 === 0
+          ? (sorted[mid - 1] + sorted[mid]) / 2
+          : sorted[mid];
+        // Smooth auction adjustment (partial market turnover ~2.5% stock/mo)
+        spotPrice = P_prev * 0.65 + rawMedian * 0.35;
+      } else {
+        // Seller price decay lambda when zero listings clear
+        spotPrice = P_prev * 0.992;
+      }
+
+      return {
+        listings,
+        clearedCount: clearedPrices.length,
+        spotPrice
+      };
+    }
+
+    function initSimulation() {
+      sim = {
+        tick: 0,
+        N_H: 1000,
+        S_t: 1020,
+        R_t: 28600,
+        P_0: 650000,
+        C_t: 600000,          // Land + construction cost baseline -> Q_0 = 1.083
+        startsPipeline: new Array(40).fill(0),
+        spotHistory: [],
+        history: [],
+        lastAgents: [],
+        lastAuction: null
+      };
+
+      // Pre-populate 24 baseline months (M1..M24) so YoY % and Jericho lag have clean history
+      const initSnapshot = { ...BASE_PARAMS };
+      const prevParams = { ...params };
+      params = initSnapshot;
+      for (let m = 0; m < 24; m++) {
+        advanceOneTick(true);
+      }
+      params = prevParams;
+    }
+
+    function advanceOneTick(silent) {
+      const t = sim.tick;
+      const last = sim.history.length > 0 ? sim.history[sim.history.length - 1] : null;
+      const P_prev = last ? last.spotPrice : sim.P_0;
+      const P_index_prev = last ? last.P_index : sim.P_0;
+
+      // 1. Price Expectations g_e: blend of 12-mo index trend and fundamental growth
+      let trend12 = 0.006;
+      if (sim.history.length >= 12) {
+        const p12 = sim.history[sim.history.length - 12].P_index;
+        trend12 = (P_index_prev - p12) / p12;
+      }
+      const g_fund = 0.006;
+      // Clamp trend expectations to realistic bounds [-0.08, +0.08]
+      const g_e = Math.max(-0.04, Math.min(0.06, params.alpha * trend12 + (1 - params.alpha) * g_fund));
+
+      const marketCtx = {
+        R_t: sim.R_t,
+        P_prev,
+        g_e
+      };
+
+      // 2. Micro-Agent Decisions
+      const agents = AGENT_TEMPLATES.map(tpl => computeAgentDecision(tpl, params, marketCtx));
+
+      // 3. Double Auction Clearing
+      const auction = runDoubleAuction(agents, P_prev);
+      sim.spotHistory.push(auction.spotPrice);
+
+      // 4. Mortgage Demand Volume (M_demand): responds IMMEDIATELY at tick t
+      // Scaled to active monthly market volume (~5% of households active/shopping)
+      const activeScale = (sim.N_H * 0.048) / agents.length;
+      const rawCohortLoanDemand = agents.reduce((acc, a) => {
+        // Weight cleared or near-clearing bids higher; even unsatisfied pre-approvals show up in M_demand
+        const weight = a.cleared ? 1.25 : (a.B_i >= P_prev * 0.85 ? 0.85 : 0.35);
+        return acc + a.M_i * weight;
+      }, 0);
+      const M_demand = (rawCohortLoanDemand * activeScale) / 1e6; // $ Millions
+
+      // 5. Conveyance & Index Compilation Lag (Jericho Lead = k months)
+      const kLag = Math.round(params.jerichoLag);
+      let P_index = sim.P_0;
+      if (sim.spotHistory.length > kLag) {
+        // 2-month smoothed registry compilation at lag kLag
+        const idxA = sim.spotHistory.length - 1 - kLag;
+        const idxB = Math.max(0, idxA - 1);
+        P_index = (sim.spotHistory[idxA] * 0.65 + sim.spotHistory[idxB] * 0.35);
+      } else if (sim.spotHistory.length > 0) {
+        P_index = sim.spotHistory[0];
+      }
+
+      // 6. Demographics, Stock Delivery & Rent Adjustment
+      const mu = 0.0005; // ~0.6% annual household growth
+      sim.N_H = sim.N_H * (1 + mu);
+
+      // Deliver completed housing from construction lag tau
+      const lagIdx = Math.round(params.buildLag);
+      const delivered = sim.startsPipeline.shift() || 0;
+      sim.S_t = sim.S_t + delivered;
+
+      // Tobin's Q profitability check using published/observed price
+      const Q_t = P_index / sim.C_t;
+      let starts = 0;
+      if (Q_t > 1.15) {
+        starts = (params.zoning / 12) * (Q_t - 1.15) * sim.S_t;
+      }
+      // Ensure pipeline has slots up to lagIdx
+      while (sim.startsPipeline.length < lagIdx) {
+        sim.startsPipeline.push(0);
+      }
+      sim.startsPipeline[lagIdx - 1] = (sim.startsPipeline[lagIdx - 1] || 0) + starts;
+
+      // Vacancy & Rent Adjustment
+      const v_t = (sim.S_t - sim.N_H) / sim.S_t;
+      const v_star = 0.03;
+      const kappa = 0.14;
+      sim.R_t = Math.max(15000, sim.R_t * (1 + kappa * (v_star - v_t)));
+
+      // Derived metrics
+      const iNominal = params.i + params.spread;
+      const rReal = params.i - params.pi + params.rp;
+      const fhbSample = agents.find(a => a.type === `FHB`);
+      const userCostPct = fhbSample ? fhbSample.userCost * 100 : 4.4;
+      const pir = P_index / params.income;
+      const capRatePct = (sim.R_t / P_index) * 100;
+
+      const record = {
+        tick: t + 1,
+        label: `M${t + 1}`,
+        i: params.i,
+        pi: params.pi,
+        rp: params.rp,
+        spread: params.spread,
+        iNominal,
+        rReal,
+        userCostPct,
+        M_demand,
+        spotPrice: auction.spotPrice,
+        P_index,
+        R_t: sim.R_t,
+        pir,
+        capRatePct,
+        v_tPct: v_t * 100,
+        Q_t,
+        S_t: sim.S_t,
+        N_H: sim.N_H,
+        starts,
+        g_ePct: g_e * 100
+      };
+
+      sim.history.push(record);
+      sim.tick += 1;
+      sim.lastAgents = agents;
+      sim.lastAuction = auction;
+
+      if (!silent) {
+        refreshAllUI();
+      }
+    }
+
+    /* =========================================================================
+       4. LIVE PREVIEW ON SLIDER DRAG (INSTANT MICRO-AGENT UPDATE)
+       ========================================================================= */
+    function recomputeCurrentAgentsOnly() {
+      const last = sim.history[sim.history.length - 1];
+      const P_prev = last ? last.spotPrice : sim.P_0;
+      const P_index_prev = last ? last.P_index : sim.P_0;
+      let trend12 = 0.006;
+      if (sim.history.length >= 12) {
+        const p12 = sim.history[sim.history.length - 12].P_index;
+        trend12 = (P_index_prev - p12) / p12;
+      }
+      const g_e = Math.max(-0.04, Math.min(0.06, params.alpha * trend12 + (1 - params.alpha) * 0.006));
+      const agents = AGENT_TEMPLATES.map(tpl => computeAgentDecision(tpl, params, { R_t: sim.R_t, P_prev, g_e }));
+      const auction = runDoubleAuction(agents, P_prev);
+      sim.lastAgents = agents;
+      sim.lastAuction = auction;
+    }
+
+    /* =========================================================================
+       5. JERICHO LEAD-LAG CROSS-CORRELATION
+       ========================================================================= */
+    function computeLagCorr(lagK) {
+      const h = sim.history;
+      if (h.length < 18 + lagK) return null;
+      const pairs = [];
+      for (let idx = 12 + lagK; idx < h.length; idx++) {
+        const mNow = h[idx - lagK].M_demand;
+        const mPrev = h[idx - lagK - 12].M_demand;
+        const pNow = h[idx].P_index;
+        const pPrev = h[idx - 12].P_index;
+        if (mPrev > 0 && pPrev > 0) {
+          pairs.push({
+            x: (mNow - mPrev) / mPrev,
+            y: (pNow - pPrev) / pPrev
+          });
+        }
+      }
+      if (pairs.length < 4) return null;
+      const meanX = pairs.reduce((s, p) => s + p.x, 0) / pairs.length;
+      const meanY = pairs.reduce((s, p) => s + p.y, 0) / pairs.length;
+      let num = 0, denX = 0, denY = 0;
+      for (const p of pairs) {
+        const dx = p.x - meanX;
+        const dy = p.y - meanY;
+        num += dx * dy;
+        denX += dx * dx;
+        denY += dy * dy;
+      }
+      const denom = Math.sqrt(denX * denY);
+      if (denom < 1e-9) return 0;
+      return num / denom;
+    }
+
+    /* =========================================================================
+       6. UI RENDERING & CHARTS
+       ========================================================================= */
+    function fmtCurrency(n) {
+      return `$` + Math.round(n).toLocaleString(`en-US`);
+    }
+
+    function renderKPIs() {
+      const h = sim.history;
+      const curr = h[h.length - 1];
+      if (!curr) return;
+
+      const iNom = params.i + params.spread;
+      const rReal = params.i - params.pi + params.rp;
+      const fhbSample = sim.lastAgents.find(a => a.type === `FHB`);
+      const uc = fhbSample ? fhbSample.userCost * 100 : curr.userCostPct;
+      const dcfMult = 100 / uc;
+
+      const elRates = document.getElementById(`kpi-rates`);
+      if (elRates) elRates.textContent = `${iNom.toFixed(2)}% / ${rReal.toFixed(2)}%`;
+
+      const elRegime = document.getElementById(`kpi-regime-tag`);
+      if (elRegime) {
+        if (rReal <= 0) {
+          elRegime.textContent = `Negative Real Rate`;
+          elRegime.className = `tag tag-gold`;
+        } else if (rReal >= 3.5) {
+          elRegime.textContent = `Restrictive Real`;
+          elRegime.className = `tag tag-brick`;
+        } else {
+          elRegime.textContent = `Neutral Real`;
+          elRegime.className = `tag tag-slate`;
+        }
+      }
+
+      const elUC = document.getElementById(`kpi-user-cost`);
+      if (elUC) elUC.textContent = `FHB User Cost: ${uc.toFixed(2)}% · DCF Mult: ${dcfMult.toFixed(1)}×`;
+
+      // Compute instant preview M_demand from lastAgents so slider moves show immediate demand sensitivity
+      const activeScale = (sim.N_H * 0.048) / sim.lastAgents.length;
+      const previewLoan = sim.lastAgents.reduce((acc, a) => {
+        const w = a.cleared ? 1.25 : (a.B_i >= curr.spotPrice * 0.85 ? 0.85 : 0.35);
+        return acc + a.M_i * w;
+      }, 0);
+      const previewM = (previewLoan * activeScale) / 1e6;
+
+      const m12 = h.length >= 13 ? h[h.length - 13].M_demand : h[0].M_demand;
+      const mYoY = m12 > 0 ? ((previewM - m12) / m12) * 100 : 0;
+
+      const elMort = document.getElementById(`kpi-mortgage`);
+      if (elMort) elMort.textContent = `$${previewM.toFixed(1)}M`;
+
+      const elMortYoY = document.getElementById(`kpi-mortgage-yoy`);
+      if (elMortYoY) {
+        elMortYoY.textContent = `${mYoY >= 0 ? `+` : ``}${mYoY.toFixed(1)}% YoY`;
+        elMortYoY.className = mYoY >= 3 ? `tag tag-gold` : (mYoY <= -3 ? `tag tag-brick` : `tag tag-slate`);
+      }
+
+      const p12 = h.length >= 13 ? h[h.length - 13].P_index : h[0].P_index;
+      const pYoY = p12 > 0 ? ((curr.P_index - p12) / p12) * 100 : 0;
+      const pIdx = (curr.P_index / sim.P_0) * 100;
+
+      const elPrice = document.getElementById(`kpi-price`);
+      if (elPrice) elPrice.textContent = `$${(curr.P_index / 1000).toFixed(1)}k`;
+
+      const elPriceYoY = document.getElementById(`kpi-price-yoy`);
+      if (elPriceYoY) {
+        elPriceYoY.textContent = `${pYoY >= 0 ? `+` : ``}${pYoY.toFixed(1)}% YoY`;
+        elPriceYoY.className = pYoY >= 2 ? `tag tag-pine` : (pYoY <= -2 ? `tag tag-brick` : `tag tag-slate`);
+      }
+
+      const elPriceSub = document.getElementById(`kpi-price-sub`);
+      if (elPriceSub) elPriceSub.textContent = `Index: ${pIdx.toFixed(1)} · Spot: $${(curr.spotPrice / 1000).toFixed(1)}k (${params.jerichoLag}m lag)`;
+
+      const elPir = document.getElementById(`kpi-pir`);
+      if (elPir) elPir.textContent = `${(curr.P_index / params.income).toFixed(2)}×`;
+
+      const elCap = document.getElementById(`kpi-caprate`);
+      if (elCap) elCap.textContent = `${curr.capRatePct.toFixed(2)}% Yield`;
+
+      const elRent = document.getElementById(`kpi-rent`);
+      if (elRent) elRent.textContent = `Annual Rent R_t: ${fmtCurrency(curr.R_t)}`;
+
+      const elVac = document.getElementById(`kpi-vacancy`);
+      if (elVac) elVac.textContent = `${curr.v_tPct.toFixed(2)}%`;
+
+      const elQ = document.getElementById(`kpi-tobinq`);
+      if (elQ) {
+        elQ.textContent = `Tobin Q: ${curr.Q_t.toFixed(2)}`;
+        elQ.className = curr.Q_t > 1.15 ? `tag tag-pine` : `tag tag-slate`;
+      }
+
+      const elStock = document.getElementById(`kpi-stock`);
+      if (elStock) elStock.textContent = `Stock: ${Math.round(curr.S_t).toLocaleString(`en-US`)} · Households: ${Math.round(curr.N_H).toLocaleString(`en-US`)}`;
+
+      const elClock = document.getElementById(`sim-clock`);
+      if (elClock) {
+        const yrs = Math.ceil(sim.tick / 12);
+        elClock.textContent = `Month ${sim.tick} · Year ${yrs}`;
+      }
+
+      const elReadoutNom = document.getElementById(`readout-inom`);
+      const elReadoutReal = document.getElementById(`readout-rreal`);
+      if (elReadoutNom) elReadoutNom.textContent = `${iNom.toFixed(2)}%`;
+      if (elReadoutReal) elReadoutReal.textContent = `${rReal.toFixed(2)}%`;
+
+      const elC3Badge = document.getElementById(`chart3-badge`);
+      if (elC3Badge) elC3Badge.textContent = `Supply Lag: ${params.buildLag}m · η=${params.zoning.toFixed(2)}`;
+
+      const elJerStatus = document.getElementById(`jericho-status`);
+      if (elJerStatus) elJerStatus.textContent = `Active Lag: ${params.jerichoLag} mos`;
+    }
+
+    function renderAgentDashboard() {
+      const agents = sim.lastAgents || [];
+      const filtered = agentFilter === `all` ? agents : agents.filter(a => a.type === agentFilter);
+
+      // Constraint counts across all 16
+      let cVal = 0, cDsr = 0, cLvr = 0, cCleared = 0;
+      for (const a of agents) {
+        if (a.bindingKey === `valuation`) cVal++;
+        else if (a.bindingKey === `dsr`) cDsr++;
+        else cLvr++;
+        if (a.cleared) cCleared++;
+      }
+
+      const sumEl = document.getElementById(`constraint-summary`);
+      if (sumEl) {
+        sumEl.innerHTML = `
+          <span class="tag tag-gold">Valuation Bound: ${cVal}</span>
+          <span class="tag tag-brick">DSR Bound: ${cDsr}</span>
+          <span class="tag tag-slate">LVR Deposit Bound: ${cLvr}</span>
+          <span class="tag tag-pine">Cleared: ${cCleared} / 8 Listings</span>
+        `;
+      }
+
+      const tbody = document.getElementById(`agent-tbody`);
+      if (!tbody) return;
+
+      tbody.innerHTML = filtered.map(a => {
+        const isSel = a.id === selectedAgentId;
+        let bTag = `tag-gold`;
+        if (a.bindingKey === `dsr`) bTag = `tag-brick`;
+        else if (a.bindingKey === `lvr`) bTag = `tag-slate`;
+
+        const aucTag = a.cleared
+          ? `<span class="tag tag-pine">Cleared @ $${(a.clearPrice / 1000).toFixed(0)}k</span>`
+          : `<span class="tag tag-slate">Outbid</span>`;
+
+        return `
+          <tr class="${isSel ? `selected` : ``}" onclick="selectAgent('${a.id}')">
+            <td><strong>${a.id}</strong></td>
+            <td>${a.type === `FHB` ? `First-Time` : `Investor`}</td>
+            <td class="num">${fmtCurrency(a.Y_i)}</td>
+            <td class="num">${fmtCurrency(a.W_i)}</td>
+            <td class="num">${fmtCurrency(a.L_i)}</td>
+            <td class="num">${fmtCurrency(a.V_i)}</td>
+            <td class="num"><strong>${fmtCurrency(a.B_i)}</strong></td>
+            <td><span class="tag ${bTag}">${a.binding}</span></td>
+            <td>${aucTag}</td>
+          </tr>
+        `;
+      }).join(``);
+
+      renderAgentInspector();
+    }
+
+    function renderAgentInspector() {
+      const a = sim.lastAgents.find(x => x.id === selectedAgentId) || sim.lastAgents[0];
+      if (!a) return;
+
+      const titleEl = document.getElementById(`insp-title`);
+      const subEl = document.getElementById(`insp-subtitle`);
+      const liEl = document.getElementById(`insp-li`);
+      const liDet = document.getElementById(`insp-li-detail`);
+      const bmaxEl = document.getElementById(`insp-bmax`);
+      const bmaxDet = document.getElementById(`insp-bmax-detail`);
+      const viEl = document.getElementById(`insp-vi`);
+      const viDet = document.getElementById(`insp-vi-detail`);
+      const bidEl = document.getElementById(`insp-bid`);
+      const bidDet = document.getElementById(`insp-bid-detail`);
+
+      const deltaPct = a.type === `FHB` ? 20 : 30;
+      const iNomPct = (a.iNominal * 100).toFixed(2);
+      const rRealPct = (a.rReal * 100).toFixed(2);
+      const ucPct = (a.userCost * 100).toFixed(2);
+
+      if (titleEl) titleEl.textContent = `Agent ${a.id} (${a.type === `FHB` ? `First-Time Buyer` : `Investor`})`;
+      if (subEl) subEl.textContent = `Income ${fmtCurrency(a.Y_i)}/yr · Cash Deposit ${fmtCurrency(a.W_i)} · Min LVR ${deltaPct}%`;
+
+      if (liEl) liEl.textContent = fmtCurrency(a.L_i);
+      if (liDet) liDet.textContent = `35% DSR (${fmtCurrency(0.35 * a.Y_i / 12)}/mo) discounted over 360 mos at i_nominal = ${iNomPct}%`;
+
+      if (bmaxEl) bmaxEl.textContent = fmtCurrency(a.B_max);
+      if (bmaxDet) bmaxDet.textContent = `min(W_i/${deltaPct}% = ${fmtCurrency(a.lvrCap)}, W_i + L_i = ${fmtCurrency(a.dsrCap)})`;
+
+      if (viEl) viEl.textContent = fmtCurrency(a.V_i);
+      if (viDet) viDet.textContent = `Annual Rent ${fmtCurrency(sim.R_t)} / User Cost ${ucPct}% (driven by r_real = ${rRealPct}%)`;
+
+      if (bidEl) bidEl.textContent = `${fmtCurrency(a.B_i)} · Loan Req: ${fmtCurrency(a.M_i)}`;
+      if (bidDet) bidDet.textContent = `Binding: ${a.binding} · Target Ask: ${fmtCurrency(a.targetAsk || sim.P_0)} · ${a.cleared ? `Cleared at ${fmtCurrency(a.clearPrice)}` : `Did not clear auction`}`;
+    }
+
+    function renderCharts() {
+      const h = sim.history;
+      const labels = h.map(d => d.label);
+
+      // Chart 1: Rates & User Cost
+      if (chartRates) {
+        chartRates.data.labels = labels;
+        chartRates.data.datasets[0].data = h.map(d => Number(d.iNominal.toFixed(2)));
+        chartRates.data.datasets[1].data = h.map(d => Number(d.rReal.toFixed(2)));
+        chartRates.data.datasets[2].data = h.map(d => Number(d.userCostPct.toFixed(2)));
+        chartRates.update(`none`);
+      }
+
+      // Chart 2: Jericho Lead-Lag (YoY % or Index)
+      if (chartJericho) {
+        let mSeries = [];
+        let pSeries = [];
+        if (chart2Mode === `yoy`) {
+          mSeries = h.map((d, idx) => {
+            if (idx < 12) return 0;
+            const prev = h[idx - 12].M_demand;
+            return prev > 0 ? Number((((d.M_demand - prev) / prev) * 100).toFixed(2)) : 0;
+          });
+          pSeries = h.map((d, idx) => {
+            if (idx < 12) return 0;
+            const prev = h[idx - 12].P_index;
+            return prev > 0 ? Number((((d.P_index - prev) / prev) * 100).toFixed(2)) : 0;
+          });
+          chartJericho.options.scales.y.title.text = `YoY Change (%)`;
+        } else {
+          const m0 = h[0] ? h[0].M_demand : 1;
+          const p0 = sim.P_0;
+          mSeries = h.map(d => Number(((d.M_demand / m0) * 100).toFixed(1)));
+          pSeries = h.map(d => Number(((d.P_index / p0) * 100).toFixed(1)));
+          chartJericho.options.scales.y.title.text = `Index (Month 1 = 100)`;
+        }
+        chartJericho.data.labels = labels;
+        chartJericho.data.datasets[0].data = mSeries;
+        chartJericho.data.datasets[1].data = pSeries;
+        chartJericho.update(`none`);
+      }
+
+      // Update Lead-Lag Correlation Strip
+      const corrEl = document.getElementById(`corr-strip`);
+      if (corrEl) {
+        const lags = [0, 2, 4, 6];
+        const results = lags.map(k => ({ k, r: computeLagCorr(k) }));
+        const valid = results.filter(x => x.r !== null);
+        let maxK = null;
+        if (valid.length > 0) {
+          maxK = valid.reduce((best, cur) => (cur.r > best.r ? cur : best), valid[0]).k;
+        }
+        corrEl.innerHTML = `<span>Lead-Lag r(M_{t-k}, ΔP_t):</span>` + results.map(x => {
+          const valStr = x.r === null ? `n/a` : x.r.toFixed(2);
+          const isPeak = x.k === maxK && x.r !== null && x.r > 0.15;
+          return `<span class="corr-chip ${isPeak ? `peak` : ``}">k=${x.k}m: ${valStr}</span>`;
+        }).join(``);
+      }
+
+      // Chart 3: Price-to-Income & Cap Rate / Vacancy
+      if (chartAffordability) {
+        chartAffordability.data.labels = labels;
+        chartAffordability.data.datasets[0].data = h.map(d => Number(d.pir.toFixed(2)));
+        chartAffordability.data.datasets[1].data = h.map(d => Number(d.capRatePct.toFixed(2)));
+        chartAffordability.data.datasets[2].data = h.map(d => Number(d.v_tPct.toFixed(2)));
+        chartAffordability.update(`none`);
+      }
+    }
+
+    function initCharts() {
+      Chart.defaults.font.family = `'Geist Mono', monospace`;
+      Chart.defaults.font.size = 11;
+      Chart.defaults.color = COLORS.muted;
+
+      const commonGrid = {
+        color: COLORS.grid,
+        tickLength: 4
+      };
+
+      const ctx1 = document.getElementById(`chart-rates`);
+      if (ctx1) {
+        chartRates = new Chart(ctx1, {
+          type: `line`,
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: `Nominal Mortgage Rate (i_nom)`,
+                data: [],
+                borderColor: COLORS.data1,
+                backgroundColor: COLORS.data1,
+                borderWidth: 2.5,
+                tension: 0.2,
+                pointRadius: 0
+              },
+              {
+                label: `Real Interest Rate (r_real)`,
+                data: [],
+                borderColor: COLORS.data2,
+                backgroundColor: COLORS.data2,
+                borderWidth: 2.5,
+                tension: 0.2,
+                pointRadius: 0
+              },
+              {
+                label: `FHB User Cost (u_FHB)`,
+                data: [],
+                borderColor: COLORS.data3,
+                backgroundColor: COLORS.data3,
+                borderWidth: 2,
+                borderDash: [5, 4],
+                tension: 0.2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: `index`, intersect: false },
+            plugins: {
+              legend: { position: `top`, align: `start`, labels: { boxWidth: 14, usePointStyle: false } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
+              y: {
+                grid: commonGrid,
+                title: { display: true, text: `Rate (% p.a.)` }
+              }
+            }
+          }
+        });
+      }
+
+      const ctx2 = document.getElementById(`chart-jericho`);
+      if (ctx2) {
+        chartJericho = new Chart(ctx2, {
+          type: `line`,
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: `Mortgage Demand (M_demand, Leading)`,
+                data: [],
+                borderColor: COLORS.data2,
+                backgroundColor: COLORS.data2,
+                borderWidth: 2.75,
+                tension: 0.22,
+                pointRadius: 0
+              },
+              {
+                label: `Housing Price Index (P_t, Lagged)`,
+                data: [],
+                borderColor: COLORS.data1,
+                backgroundColor: COLORS.data1,
+                borderWidth: 2.75,
+                tension: 0.22,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: `index`, intersect: false },
+            plugins: {
+              legend: { position: `top`, align: `start`, labels: { boxWidth: 14 } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
+              y: {
+                grid: commonGrid,
+                title: { display: true, text: `YoY Change (%)` }
+              }
+            }
+          }
+        });
+      }
+
+      const ctx3 = document.getElementById(`chart-affordability`);
+      if (ctx3) {
+        chartAffordability = new Chart(ctx3, {
+          type: `line`,
+          data: {
+            labels: [],
+            datasets: [
+              {
+                label: `Price-to-Income (P_t / Y_t)`,
+                data: [],
+                borderColor: COLORS.data1,
+                backgroundColor: COLORS.data1,
+                borderWidth: 2.5,
+                tension: 0.2,
+                pointRadius: 0,
+                yAxisID: `y`
+              },
+              {
+                label: `Gross Cap Rate (R_t / P_t %)`,
+                data: [],
+                borderColor: COLORS.data3,
+                backgroundColor: COLORS.data3,
+                borderWidth: 2.2,
+                tension: 0.2,
+                pointRadius: 0,
+                yAxisID: `y1`
+              },
+              {
+                label: `Vacancy Rate (v_t %)`,
+                data: [],
+                borderColor: COLORS.data4,
+                backgroundColor: COLORS.data4,
+                borderWidth: 1.8,
+                borderDash: [4, 4],
+                tension: 0.2,
+                pointRadius: 0,
+                yAxisID: `y1`
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: `index`, intersect: false },
+            plugins: {
+              legend: { position: `top`, align: `start`, labels: { boxWidth: 14 } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } },
+              y: {
+                type: `linear`,
+                position: `left`,
+                grid: commonGrid,
+                title: { display: true, text: `Price / Income (×)` }
+              },
+              y1: {
+                type: `linear`,
+                position: `right`,
+                grid: { drawOnChartArea: false },
+                title: { display: true, text: `Yield & Vacancy (%)` }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function refreshAllUI() {
+      syncControlsFromParams();
+      renderKPIs();
+      renderAgentDashboard();
+      renderCharts();
+    }
+
+    /* =========================================================================
+       7. INTERACTION HANDLERS (HOISTED FUNCTIONS)
+       ========================================================================= */
+    function syncControlsFromParams() {
+      const map = [
+        { id: `param-i`, valId: `val-i`, key: `i`, fmt: v => `${Number(v).toFixed(2)}%` },
+        { id: `param-pi`, valId: `val-pi`, key: `pi`, fmt: v => `${Number(v).toFixed(2)}%` },
+        { id: `param-rp`, valId: `val-rp`, key: `rp`, fmt: v => `${Number(v).toFixed(2)}%` },
+        { id: `param-spread`, valId: `val-spread`, key: `spread`, fmt: v => `${Number(v).toFixed(2)}%` },
+        { id: `param-income`, valId: `val-income`, key: `income`, fmt: v => fmtCurrency(v) },
+        { id: `param-alpha`, valId: `val-alpha`, key: `alpha`, fmt: v => Number(v).toFixed(2) },
+        { id: `param-tax`, valId: `val-tax`, key: `tax`, fmt: v => `${Number(v).toFixed(2)}%` },
+        { id: `param-buildlag`, valId: `val-buildlag`, key: `buildLag`, fmt: v => `${Math.round(v)} mos` },
+        { id: `param-zoning`, valId: `val-zoning`, key: `zoning`, fmt: v => Number(v).toFixed(2) },
+        { id: `param-jericho`, valId: `val-jericho`, key: `jerichoLag`, fmt: v => `${Math.round(v)} mos` }
+      ];
+      for (const item of map) {
+        const el = document.getElementById(item.id);
+        const valEl = document.getElementById(item.valId);
+        if (el) el.value = params[item.key];
+        if (valEl) valEl.textContent = item.fmt(params[item.key]);
+      }
+    }
+
+    function showBanner(msg) {
+      const el = document.getElementById(`status-banner`);
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add(`visible`);
+    }
+
+    function onParamChange(key, rawVal) {
+      params[key] = Number(rawVal);
+      activePreset = `custom`;
+      document.querySelectorAll(`[id^="preset-"]`).forEach(b => b.classList.remove(`active`));
+      recomputeCurrentAgentsOnly();
+      syncControlsFromParams();
+      renderKPIs();
+      renderAgentDashboard();
+      saveState();
+    }
+
+    function applyPreset(presetKey) {
+      const p = PRESETS[presetKey];
+      if (!p) return;
+      activePreset = presetKey;
+      params = { ...p.params };
+      document.querySelectorAll(`[id^="preset-"]`).forEach(b => b.classList.remove(`active`));
+      const btn = document.getElementById(`preset-${presetKey}`);
+      if (btn) btn.classList.add(`active`);
+
+      // Simulate 18 months forward upon loading a shock preset so Jericho Lead-Lag renders immediately
+      if (presetKey === `baseline`) {
+        initSimulation();
+      } else {
+        for (let m = 0; m < 18; m++) {
+          advanceOneTick(true);
+        }
+      }
+      showBanner(`${p.name}: ${p.note}`);
+      refreshAllUI();
+      saveState();
+    }
+
+    function stepSimulation(steps) {
+      for (let s = 0; s < steps; s++) {
+        advanceOneTick(true);
+      }
+      refreshAllUI();
+      saveState();
+    }
+
+    function runBurst(months) {
+      stepSimulation(months);
+      showBanner(`Simulated +${months} months forward under current policy & inflation parameters.`);
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      const label = document.getElementById(`play-label`);
+      if (isPlaying) {
+        if (label) label.textContent = `Pause`;
+        playTimer = setInterval(() => {
+          advanceOneTick(false);
+          saveState();
+        }, 550);
+      } else {
+        if (label) label.textContent = `Play`;
+        if (playTimer) clearInterval(playTimer);
+        playTimer = null;
+      }
+    }
+
+    function triggerSupplyShock() {
+      const addUnits = Math.round(sim.S_t * 0.10);
+      sim.S_t += addUnits;
+      advanceOneTick(true);
+      refreshAllUI();
+      showBanner(`Exogenous Public Housing Shock: +${addUnits} units (+10% stock) delivered immediately, lifting vacancy and compressing rents.`);
+      saveState();
+    }
+
+    function handleReset(btn) {
+      if (btn && btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `Confirm Reset`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `Reset`;
+          }
+        }, 3500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = `false`;
+        btn.textContent = `Reset`;
+      }
+      if (isPlaying) togglePlay();
+      params = { ...BASE_PARAMS };
+      activePreset = `baseline`;
+      document.querySelectorAll(`[id^="preset-"]`).forEach(b => b.classList.remove(`active`));
+      const baseBtn = document.getElementById(`preset-baseline`);
+      if (baseBtn) baseBtn.classList.add(`active`);
+      initSimulation();
+      refreshAllUI();
+      showBanner(`Reset to Baseline Calibration (N_H = 1,000, S₀ = 1,020, P₀ = $650,000, i_nominal = 5.0%, r_real = 2.5%).`);
+      saveState();
+    }
+
+    function setChart2Mode(mode) {
+      chart2Mode = mode;
+      const bYoy = document.getElementById(`mode-yoy`);
+      const bIdx = document.getElementById(`mode-index`);
+      if (bYoy) bYoy.classList.toggle(`active`, mode === `yoy`);
+      if (bIdx) bIdx.classList.toggle(`active`, mode === `index`);
+      renderCharts();
+      saveState();
+    }
+
+    function setAgentFilter(filter) {
+      agentFilter = filter;
+      const bAll = document.getElementById(`filter-all`);
+      const bFhb = document.getElementById(`filter-fhb`);
+      const bInv = document.getElementById(`filter-inv`);
+      if (bAll) bAll.classList.toggle(`active`, filter === `all`);
+      if (bFhb) bFhb.classList.toggle(`active`, filter === `FHB`);
+      if (bInv) bInv.classList.toggle(`active`, filter === `INV`);
+      renderAgentDashboard();
+    }
+
+    function selectAgent(agentId) {
+      selectedAgentId = agentId;
+      renderAgentDashboard();
+    }
+
+    function exportCsv() {
+      const headers = [
+        `Month`, `Nominal_Policy_i_%`, `Expected_Inflation_%`, `Risk_Premium_%`, `Bank_Spread_%`,
+        `Nominal_Mortgage_Rate_%`, `Real_Interest_Rate_%`, `FHB_User_Cost_%`,
+        `Mortgage_Demand_$M`, `Spot_Price_$`, `Published_Price_Index_$`, `Annual_Rent_$`,
+        `Price_to_Income`, `Cap_Rate_%`, `Vacancy_%`, `Tobin_Q`, `Housing_Stock`, `Households`
+      ];
+      const rows = sim.history.map(r => [
+        r.tick, r.i.toFixed(2), r.pi.toFixed(2), r.rp.toFixed(2), r.spread.toFixed(2),
+        r.iNominal.toFixed(2), r.rReal.toFixed(2), r.userCostPct.toFixed(2),
+        r.M_demand.toFixed(3), Math.round(r.spotPrice), Math.round(r.P_index), Math.round(r.R_t),
+        r.pir.toFixed(3), r.capRatePct.toFixed(2), r.v_tPct.toFixed(2), r.Q_t.toFixed(3),
+        Math.round(r.S_t), Math.round(r.N_H)
+      ].join(`,`));
+      const csvContent = [headers.join(`,`), ...rows].join(`\n`);
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+        window.notebookAppApi.triggerFileDownload({
+          content: csvContent,
+          contentType: `text/csv`,
+          encoding: `UTF-8`,
+          filename: `housing_abm_jericho_simulation.csv`
+        });
+      } else {
+        const blob = new Blob([csvContent], { type: `text/csv;charset=utf-8;` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(`a`);
+        a.href = url;
+        a.download = `housing_abm_jericho_simulation.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      showBanner(`Exported ${sim.history.length} monthly simulation ticks to CSV.`);
+    }
+
+    /* =========================================================================
+       8. STATE PERSISTENCE (GEMINI NOTEBOOK SHIM) & STARTUP
+       ========================================================================= */
+    async function saveState() {
+      if (!window.notebookAppApi || typeof window.notebookAppApi.setAppState !== `function`) return;
+      try {
+        await window.notebookAppApi.setAppState({
+          params,
+          activePreset,
+          chart2Mode,
+          selectedAgentId
+        });
+      } catch (err) {
+        // Silent fail if outside host
+      }
+    }
+
+    async function initApp() {
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+      if (window.renderMathInElement) {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: `$$`, right: `$$`, display: true },
+            { left: `$`, right: `$`, display: false }
+          ],
+          throwOnError: false
+        });
+      }
+
+      initCharts();
+      initSimulation();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && saved.params) {
+            params = { ...BASE_PARAMS, ...saved.params };
+            if (saved.activePreset) activePreset = saved.activePreset;
+            if (saved.chart2Mode) chart2Mode = saved.chart2Mode;
+            if (saved.selectedAgentId) selectedAgentId = saved.selectedAgentId;
+            recomputeCurrentAgentsOnly();
+          }
+        } catch (err) {
+          // Proceed with baseline
+        }
+      }
+
+      document.querySelectorAll(`[id^="preset-"]`).forEach(b => b.classList.remove(`active`));
+      const activeBtn = document.getElementById(`preset-${activePreset}`);
+      if (activeBtn) activeBtn.classList.add(`active`);
+
+      setChart2Mode(chart2Mode);
+      refreshAllUI();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
